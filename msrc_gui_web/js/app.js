@@ -6,11 +6,17 @@
 const serial = createConnection();
 let currentConfig = null;
 let debugAutoScroll = true;
+/* Set when the connected board reports a config version different from ours:
+   the firmware silently rejects writes with a mismatched version, so Update
+   stays disabled until a matching config is received. */
+let configVersionMismatch = false;
+let boardConfigVersion = null;
 
 document.addEventListener('DOMContentLoaded', async () => {
     /* Show version and theme toggle in every browser */
     $('appVersion').textContent = 'v' + APP_VERSION;
     initTheme();
+    initModal();
 
     /* Check for any supported transport */
     if (!serial) {
@@ -64,14 +70,31 @@ document.addEventListener('DOMContentLoaded', async () => {
     serial.onConfigReceived = (bytes) => {
         try {
             currentConfig = configDecode(bytes);
+            boardConfigVersion = currentConfig.version;
+            configVersionMismatch = currentConfig.version !== CONFIG_VERSION;
             if (currentConfig.version > CONFIG_VERSION) {
-                setStatus('Config version mismatch! Board: ' + currentConfig.version + ', App: ' + CONFIG_VERSION);
+                showModal('Incompatible config version',
+                    'Firmware config version is ' + currentConfig.version +
+                    ', this web app supports version ' + CONFIG_VERSION + ' (older).\n\n' +
+                    'Writing is disabled: the firmware would silently reject the config. ' +
+                    'Use an up-to-date web app or the latest MSRC Link desktop app.');
+                setStatus('Config version mismatch — Board: ' + currentConfig.version +
+                          ', App: ' + CONFIG_VERSION + '. Update disabled.');
             } else if (currentConfig.version < CONFIG_VERSION) {
-                setStatus('Older config version, forcing current version.');
+                showModal('Older config version',
+                    'Firmware config version is ' + currentConfig.version +
+                    ', this web app uses version ' + CONFIG_VERSION + '.\n\n' +
+                    'Writing is disabled: the firmware would silently reject the config. ' +
+                    'Update the MSRC firmware first, then reconnect. ' +
+                    'Save your current config to a .cfg file now in case you need it.');
+                setStatus('Config version mismatch — Board: ' + currentConfig.version +
+                          ', App: ' + CONFIG_VERSION + '. Update disabled.');
                 currentConfig.version = CONFIG_VERSION;
             }
+            $('btUpdate').disabled = configVersionMismatch;
             setUiFromConfig(currentConfig);
-            setStatus('Config loaded (v' + currentConfig.version + ', ' + bytes.length + ' bytes)');
+            if (!configVersionMismatch)
+                setStatus('Config loaded (v' + currentConfig.version + ', ' + bytes.length + ' bytes)');
         } catch (e) {
             setStatus('Error decoding config: ' + e.message);
         }
@@ -89,6 +112,13 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     $('btUpdate').addEventListener('click', async () => {
         if (!serial.connected) return;
+        if (configVersionMismatch) {
+            showModal('Update disabled',
+                'The board reported config version ' + boardConfigVersion +
+                ' but this web app uses version ' + CONFIG_VERSION + '. ' +
+                'The firmware would silently reject the write.');
+            return;
+        }
         try {
             const cfg = getConfigFromUi();
             const bytes = configEncode(cfg);
@@ -162,6 +192,18 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (bytes.length >= CONFIG_SIZE) {
                 try {
                     currentConfig = configDecode(bytes);
+                    if (currentConfig.version > CONFIG_VERSION) {
+                        showModal('Incompatible config file',
+                            'The file has config version ' + currentConfig.version +
+                            ', this web app supports version ' + CONFIG_VERSION + ' (older). ' +
+                            'Fields unknown to this app may be lost.');
+                    } else if (currentConfig.version < CONFIG_VERSION) {
+                        showModal('Older config file',
+                            'The file has config version ' + currentConfig.version +
+                            ', converting to version ' + CONFIG_VERSION + '. ' +
+                            'New fields get default values.');
+                        currentConfig.version = CONFIG_VERSION;
+                    }
                     setUiFromConfig(currentConfig);
                     setStatus('Config loaded from file: ' + file.name);
                 } catch (e) {
@@ -224,7 +266,11 @@ async function initPwa() {
         return;
     }
 
+    /* Reload when a NEW worker takes control (update applied). The first
+       claim on a fresh visit also fires controllerchange — skip it. */
+    let hadController = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (!hadController) { hadController = true; return; }
         if (reloadingForUpdate) return;
         reloadingForUpdate = true;
         location.reload();
@@ -288,6 +334,8 @@ function setConnected() {
 }
 
 function setDisconnected() {
+    configVersionMismatch = false;
+    boardConfigVersion = null;
     $('btConnect').textContent = 'Connect';
     $('btConnect').classList.remove('btn-danger');
     $('btConnect').classList.add('btn-primary');
@@ -303,4 +351,20 @@ function setDisconnected() {
 
 function setStatus(msg) {
     $('statusBar').textContent = msg;
+}
+
+/* ── Modal dialog ────────────────────────────────────── */
+
+function showModal(title, message) {
+    $('modalTitle').textContent = title;
+    $('modalMessage').textContent = message;
+    $('modalOverlay').style.display = '';
+    $('modalOk').focus();
+}
+
+function initModal() {
+    $('modalOk').addEventListener('click', () => { $('modalOverlay').style.display = 'none'; });
+    $('modalOverlay').addEventListener('click', (e) => {
+        if (e.target === $('modalOverlay')) $('modalOverlay').style.display = 'none';
+    });
 }

@@ -424,6 +424,40 @@ footer {
     box-shadow: 0 4px 20px var(--shadow);
 }
 
+/* Modal dialog */
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: var(--shadow);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1100;
+}
+
+.modal-box {
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px 24px;
+    max-width: 440px;
+    margin: 16px;
+    box-shadow: 0 4px 20px var(--shadow);
+}
+
+.modal-box h2 {
+    font-size: 15px;
+    color: var(--warning);
+    margin-bottom: 10px;
+}
+
+.modal-box p {
+    font-size: 13px;
+    white-space: pre-line;
+    margin-bottom: 14px;
+}
+
 /* Disabled fieldset styling */
 fieldset.disabled .fieldset-content {
     opacity: 0.4;

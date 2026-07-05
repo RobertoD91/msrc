@@ -8,6 +8,13 @@
     <link rel="icon" href="res/msrc.png" type="image/png">
     <meta name="theme-color" content="#1a1a2e">
     <link rel="stylesheet" href="css/style.css">
+    <script>
+        /* Apply saved theme before first paint to avoid flashing */
+        (function () {
+            var theme = localStorage.getItem('msrc_theme') || 'dark';
+            document.documentElement.dataset.theme = theme;
+        })();
+    </script>
 </head>
 <body>
     <header>
@@ -17,6 +24,7 @@
             <span id="appVersion" class="version"></span>
         </div>
         <div class="header-right">
+            <button id="btTheme" class="btn btn-icon" title="Toggle dark/light theme">☀️</button>
             <button id="btConnect" class="btn btn-primary">Connect</button>
             <button id="btUpdate" class="btn btn-success" disabled>Update</button>
         </div>
@@ -69,7 +77,13 @@
                         </div>
                         <div id="optXbusClockStretch" class="protocol-opt" style="display:none">
                             <label><input type="checkbox" id="cbClockStretch"> Clock Stretch</label>
+                        </div>
+                        <div id="optAlternativePacket" class="protocol-opt" style="display:none">
                             <label><input type="checkbox" id="cbAlternativePacket"> Alt. Volt/Temp Packet</label>
+                        </div>
+                        <div id="optSrxl2SensorId" class="form-group protocol-opt" style="display:none">
+                            <label for="sbSensorIdSrxl2">Sensor ID (0x3n)</label>
+                            <input type="number" id="sbSensorIdSrxl2" min="1" max="15" value="1">
                         </div>
                         <div id="optIbus" class="protocol-opt" style="display:none">
                             <label><input type="checkbox" id="cbAlternativeCoordinates"> Alt. GPS Coordinates</label>
@@ -263,9 +277,15 @@
                     </fieldset>
 
                     <!-- Temperature NTC -->
-                    <div id="grpTemperature">
-                        <label><input type="checkbox" id="cbTemperature1"> Temperature (NTC)</label>
-                    </div>
+                    <fieldset id="gbTemp1" class="toggleable">
+                        <legend><label><input type="checkbox" id="cbTemperature1"> Temperature (NTC)</label></legend>
+                        <div class="fieldset-content">
+                            <div class="form-group">
+                                <label for="sbTempOffset">Offset (°C)</label>
+                                <input type="number" id="sbTempOffset" min="-10" max="10" value="0">
+                            </div>
+                        </div>
+                    </fieldset>
 
                     <!-- Current -->
                     <fieldset id="gbCurrent" class="toggleable">
@@ -480,6 +500,11 @@
 
     <div id="unsupportedBanner" class="banner" style="display:none">
         Your browser does not support Web Serial or WebUSB. Use Chrome or Edge (version 89+) on desktop, or Chrome on Android.
+    </div>
+
+    <div id="updateBanner" class="update-banner" style="display:none">
+        <span>A new version is available (<span id="updateVersion"></span>)</span>
+        <button id="btReload" class="btn btn-sm btn-primary">Update now</button>
     </div>
 
     <script src="js/version.js"></script>

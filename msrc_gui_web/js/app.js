@@ -8,6 +8,10 @@ let currentConfig = null;
 let debugAutoScroll = true;
 
 document.addEventListener('DOMContentLoaded', async () => {
+    /* Show version and theme toggle in every browser */
+    $('appVersion').textContent = 'v' + APP_VERSION;
+    initTheme();
+
     /* Check for any supported transport */
     if (!serial) {
         $('unsupportedBanner').style.display = 'block';
@@ -15,8 +19,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         return;
     }
 
-    /* Show version and transport */
-    $('appVersion').textContent = 'v' + APP_VERSION;
     const transport = serial instanceof SerialConnection ? 'Web Serial' : 'WebUSB';
     console.log('MSRC Link v' + APP_VERSION + ' — ' + transport);
 
@@ -184,13 +186,94 @@ document.addEventListener('DOMContentLoaded', async () => {
         setStatus('Config saved to msrc_config.cfg');
     });
 
-    /* ── Register Service Worker ───────────────────── */
-    if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('sw.js').catch(e =>
-            console.warn('SW registration failed:', e)
-        );
-    }
+    /* ── Service Worker + update check ─────────────── */
+    initPwa();
 });
+
+/* ── Theme ───────────────────────────────────────────── */
+
+function initTheme() {
+    const applyTheme = (theme) => {
+        document.documentElement.dataset.theme = theme;
+        localStorage.setItem('msrc_theme', theme);
+        $('btTheme').textContent = theme === 'dark' ? '☀️' : '🌙';
+        $('btTheme').title = theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme';
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.content = theme === 'dark' ? '#1a1a2e' : '#f2f3f7';
+    };
+    applyTheme(localStorage.getItem('msrc_theme') || 'dark');
+    $('btTheme').addEventListener('click', () => {
+        applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+    });
+}
+
+/* ── PWA: versioned Service Worker + forced updates ──── */
+
+const UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000;
+let reloadingForUpdate = false;
+
+async function initPwa() {
+    if (!('serviceWorker' in navigator)) return;
+
+    /* The version query makes the SW (and everything it pre-caches) a
+       never-seen-before URL for CDN caches, so updates reach clients. */
+    try {
+        await navigator.serviceWorker.register('sw.js?v=' + APP_VERSION, { updateViaCache: 'none' });
+    } catch (e) {
+        console.warn('SW registration failed:', e);
+        return;
+    }
+
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (reloadingForUpdate) return;
+        reloadingForUpdate = true;
+        location.reload();
+    });
+
+    checkForUpdate();
+    setInterval(checkForUpdate, UPDATE_CHECK_INTERVAL_MS);
+}
+
+async function checkForUpdate() {
+    let remoteVersion;
+    try {
+        /* Unique query + no-store: bypasses SW, browser cache and CDN */
+        const resp = await fetch('js/version.js?nocache=' + Date.now(), { cache: 'no-store' });
+        if (!resp.ok) return;
+        remoteVersion = (await resp.text()).match(/APP_VERSION\s*=\s*'([^']+)'/)?.[1];
+    } catch (e) {
+        return; /* offline — keep serving from cache */
+    }
+    if (!remoteVersion || remoteVersion === APP_VERSION) return;
+
+    $('updateVersion').textContent = 'v' + remoteVersion;
+    $('updateBanner').style.display = '';
+    $('btReload').onclick = () => applyUpdate(remoteVersion);
+}
+
+async function applyUpdate(remoteVersion) {
+    $('btReload').disabled = true;
+    $('btReload').textContent = 'Updating...';
+    try {
+        /* Registering the new versioned URL installs the new SW, which
+           re-downloads every asset fresh. When it takes control,
+           controllerchange fires and the page reloads. */
+        const reg = await navigator.serviceWorker.register('sw.js?v=' + remoteVersion, { updateViaCache: 'none' });
+        const activate = (sw) => sw && sw.postMessage({ type: 'SKIP_WAITING' });
+        if (reg.waiting) {
+            activate(reg.waiting);
+        } else if (reg.installing) {
+            reg.installing.addEventListener('statechange', function () {
+                if (this.state === 'installed') activate(this);
+            });
+        }
+        /* Fallback if controllerchange never fires (e.g. first install) */
+        setTimeout(() => { if (!reloadingForUpdate) location.reload(); }, 8000);
+    } catch (e) {
+        console.warn('Update failed:', e);
+        location.reload();
+    }
+}
 
 /* ── UI state helpers ────────────────────────────────── */
 

@@ -33,7 +33,7 @@ Version strings come from `git describe --tags`, injected as the `PROJECT_VERSIO
 
 There is no firmware test suite. Options:
 
-- **Struct layout test** (the only automated test): `cd msrc_gui_web && node test/verify_layout.js` — verifies the JS `config_t` serialization matches the C struct offsets (224 bytes, checks 29 offsets + full encode/decode roundtrip). Run it whenever `config_t` changes.
+- **Struct layout test** (the only automated test): `cd msrc_gui_web && node test/verify_layout.js` — verifies the JS `config_t` serialization matches the C struct offsets (224 bytes, offset checks + full encode/decode roundtrip). Run it whenever `config_t` changes.
 - **Simulation defines**: compile firmware with `SIM_SENSORS` / `SIM_RX` to inject fake sensor/receiver data without hardware.
 - **Runtime debug**: `debug(...)` macro output streams over USB when enabled (runtime flag via USB command `0x30 0x33`, not compile-time).
 

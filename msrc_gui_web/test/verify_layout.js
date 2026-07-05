@@ -17,8 +17,8 @@ const checks = {
     'serial_monitor_baudrate': 128, 'serial_monitor_timeout_ms': 134,
     'airspeed_vcc': 138, 'fuel_flow_ml_per_pulse': 140,
     'enable_fuel_flow': 144, 'airspeed_offset': 158,
-    'enable_gyro': 163, 'lipo_cells': 166, 'spare72': 167,
-    'spare73': 168, 'spare8': 172, 'spare20': 220
+    'enable_gyro': 163, 'lipo_cells': 166, 'sensor_id_srxl2': 167,
+    'ntc_offset': 168, 'spare7': 169, 'spare8': 172, 'spare20': 220
 };
 
 const fm = {};

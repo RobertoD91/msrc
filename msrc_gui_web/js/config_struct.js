@@ -138,8 +138,9 @@ function buildLayout() {
     add('enable_lipo', 'u8');                    // 0x5150
     add('mpu6050_filter', 'u8');                 // 0x5151
     add('lipo_cells', 'u8');                     // 0x5152
-    add('spare72', 'u8');
-    add('spare73', 'u16');
+    add('sensor_id_srxl2', 'u8');
+    add('ntc_offset', 'i8');                     // 0x5153
+    add('spare7', 'u8');
     add('spare8', 'u32');
     add('spare9', 'u32');
     add('spare10', 'u32');
@@ -300,7 +301,9 @@ function configDefault() {
         enable_lipo: 0,
         mpu6050_filter: 0,
         lipo_cells: 3,
-        spare72: 0, spare73: 0,
+        sensor_id_srxl2: 1,
+        ntc_offset: 0,
+        spare7: 0,
         spare8: 0, spare9: 0, spare10: 0, spare11: 0, spare12: 0,
         spare13: 0, spare14: 0, spare15: 0, spare16: 0, spare17: 0,
         spare18: 0, spare19: 0, spare20: 0,

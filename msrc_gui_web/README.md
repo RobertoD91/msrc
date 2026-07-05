@@ -12,17 +12,19 @@ A web-based alternative for the Qt desktop configurator (`msrc_gui/`), built wit
 
 ```
 msrc_gui_web/
-├── index.html              # Full UI (493 lines) — all widgets from the Qt GUI
+├── index.html              # Full UI — all widgets from the Qt GUI
 ├── css/
-│   └── style.css           # Dark theme (387 lines)
+│   └── style.css           # Dark + light themes (CSS custom properties)
 ├── js/
-│   ├── config_struct.js    # Binary config_t serialization (308 lines)
-│   ├── serial.js           # Web Serial API communication (168 lines)
-│   ├── ui.js               # Bidirectional config↔UI mapping (534 lines)
-│   ├── circuit.js          # Canvas-based circuit diagram (137 lines)
-│   └── app.js              # Main orchestration (218 lines)
+│   ├── version.js          # APP_VERSION — single source of truth for cache busting
+│   ├── config_struct.js    # Binary config_t serialization
+│   ├── serial.js           # Web Serial API communication
+│   ├── ui.js               # Bidirectional config↔UI mapping
+│   ├── circuit.js          # Canvas-based circuit diagram
+│   └── app.js              # Main orchestration, theme toggle, update check
 ├── manifest.json           # PWA manifest
-├── sw.js                   # Service Worker (cache-first)
+├── sw.js                   # Service Worker (versioned cache, CDN-proof updates)
+├── update_version.sh       # Regenerates js/version.js from `git describe --tags`
 ├── res/                    # 19 PNG images (copied from msrc_gui/res/)
 └── test/
     └── verify_layout.js    # Struct layout verification test
@@ -154,14 +156,22 @@ Every widget from the Qt GUI (`mainwindow.ui` / `mainwindow.cpp`) has a correspo
 - **Voltage**, **Temperature (NTC)**, **Current** (Hall / Shunt with all sub-options), **Airspeed**, **Vario** (3 barometer types + filter + auto offset), **Fuel Meter**, **Fuel Pressure** (K value dropdown), **GPIO** switches (17–22 + interval), **Gyro** (MPU6050 scales, weighting, filter), **LiPo** (INA3221 filter, cells).
 - **Toggleable fieldsets**: checkbox in legend enables/disables the fieldset content — same UX as `QGroupBox::setCheckable(true)` in Qt.
 
-### `css/style.css` — Dark theme
+### `css/style.css` — Dark + light themes
 
-CSS custom properties for the color scheme (dark background, blue accents). Responsive two-column grid layout. Styled form controls matching the Betaflight Configurator aesthetic.
+CSS custom properties for the color scheme. The default is the dark theme; a light theme is provided via `:root[data-theme="light"]` overrides. The theme is toggled with the ☀️/🌙 button in the header, persisted in `localStorage` (`msrc_theme`), and applied before first paint by an inline script in `index.html` to avoid flashing. `color-scheme` is set per theme so native widget parts (dropdown lists, number spinners, scrollbars) always match — this also fixes dark-text-on-dark-background rendering of `<option>` elements in some browsers.
+
+### Versioning and forced updates (CDN/Cloudflare-proof)
+
+`js/version.js` defines `APP_VERSION`, the single source of truth. Keep it aligned with the firmware / Qt MSRC Link release tag; `./update_version.sh` regenerates it from `git describe --tags`. **Bump it on every deploy** — the whole update mechanism keys off it:
+
+1. `app.js` registers the Service Worker as `sw.js?v=<APP_VERSION>` (with `updateViaCache: 'none'`).
+2. `sw.js` propagates that query to `importScripts('./js/version.js?v=...')` and pre-caches every asset with `?v=<APP_VERSION>` appended. Each new version therefore uses URLs no CDN has ever cached, forcing fresh fetches from origin. Assets are stored under their plain URLs and served with `ignoreSearch`, so the app keeps using unversioned paths (fully offline-capable, cache-first).
+3. On load and every hour, `app.js` fetches `js/version.js?nocache=<timestamp>` with `cache: 'no-store'` (unique query = guaranteed CDN miss) and compares with the running `APP_VERSION`. If a newer version is deployed, an "Update now" banner appears; accepting registers the new versioned SW, which downloads all fresh assets, then the page reloads (old caches are deleted on activate).
 
 ### `manifest.json` + `sw.js` — PWA offline
 
 - `manifest.json`: standalone display mode, dark theme color, app icon.
-- `sw.js`: on install, caches all 28 assets (HTML, CSS, 5 JS files, manifest, 19 PNGs). Cache-first strategy — the app works fully offline after first load.
+- `sw.js`: on install, caches all assets (HTML, CSS, JS files, manifest, 19 PNGs). Cache-first strategy — the app works fully offline after first load. Cache name is `msrc-link-<APP_VERSION>`; old versions' caches are deleted on activate.
 
 ## How to run
 
@@ -203,4 +213,5 @@ On Android, the [Web Serial API is not available](https://caniuse.com/web-serial
 
 - `.cfg` files saved by the desktop GUI can be opened in the web app, and vice versa.
 - The binary protocol is byte-identical — the web app talks to the same firmware with no changes required.
-- The `config_t` struct layout (224 bytes, `CONFIG_VERSION = 2`) was verified to match the C++ compiled output by testing 29 struct field offsets and a full 99-field encode/decode roundtrip.
+- The `config_t` struct layout (224 bytes, `CONFIG_VERSION = 2`) was verified to match the C++ compiled output by testing 30 struct field offsets and a full 100-field encode/decode roundtrip (`node test/verify_layout.js`).
+- Kept in sync with the Qt GUI up to the `sensor_id_srxl2` / `ntc_offset` config fields (NTC offset calibration, selectable SRXL2 sensor ID, alternative volt/temp packet for XBUS/SRXL/SRXL2, GPS rate with NMEA). **When `config_t` or `mainwindow.cpp` changes, update `js/config_struct.js`, `js/ui.js`, `index.html` and re-run the layout test.**

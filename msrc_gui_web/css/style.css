@@ -14,6 +14,29 @@
     --warning: #f39c12;
     --header-bg: #0a0a1a;
     --shadow: rgba(0,0,0,0.3);
+    /* Tell the browser to render native widget parts (dropdown lists,
+       number spinners, scrollbars) with dark colors, otherwise they can
+       end up dark-text-on-dark-background. */
+    color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+    --bg-primary: #f2f3f7;
+    --bg-secondary: #ffffff;
+    --bg-card: #e4e8f0;
+    --bg-input: #ffffff;
+    --text-primary: #1c1e26;
+    --text-secondary: #5a5e6b;
+    --accent: #d6304b;
+    --accent-hover: #b52540;
+    --success: #1f9d55;
+    --success-hover: #187741;
+    --border: #c8ccd8;
+    --danger: #c0392b;
+    --warning: #b9770e;
+    --header-bg: #e4e8f0;
+    --shadow: rgba(0,0,0,0.15);
+    color-scheme: light;
 }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -123,6 +146,12 @@ header {
 .btn-sm {
     padding: 4px 10px;
     font-size: 12px;
+}
+
+.btn-icon {
+    padding: 6px 8px;
+    font-size: 15px;
+    line-height: 1;
 }
 
 /* Tabs */
@@ -265,6 +294,13 @@ select:focus, input:focus {
     border-color: var(--accent);
 }
 
+/* Explicit colors for dropdown options: some browsers do not inherit
+   the select styling and would render black text on a dark background. */
+select option {
+    background: var(--bg-input);
+    color: var(--text-primary);
+}
+
 input[type="checkbox"] {
     accent-color: var(--accent);
     width: 16px;
@@ -368,6 +404,24 @@ footer {
     z-index: 1000;
     box-shadow: 0 4px 20px var(--shadow);
     text-align: center;
+}
+
+/* Update notification */
+.update-banner {
+    position: fixed;
+    bottom: 48px;
+    right: 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--bg-card);
+    color: var(--text-primary);
+    border: 1px solid var(--accent);
+    padding: 10px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+    z-index: 1000;
+    box-shadow: 0 4px 20px var(--shadow);
 }
 
 /* Disabled fieldset styling */

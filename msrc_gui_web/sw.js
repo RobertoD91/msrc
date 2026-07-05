@@ -1,9 +1,18 @@
 /**
- * sw.js — Service Worker for offline PWA support.
- * Caches all app assets on install, serves from cache first.
+ * sw.js — Service Worker for offline PWA support and forced updates.
+ *
+ * The SW is registered as `sw.js?v=<APP_VERSION>` (see app.js). The version
+ * query is propagated to version.js and to every pre-cached asset, so each
+ * new APP_VERSION produces URLs never seen before by intermediate caches
+ * (browser HTTP cache, Cloudflare, etc.) and the fresh files are fetched
+ * from origin. Assets are stored in the cache under their plain URL and
+ * served with ignoreSearch, so the app itself keeps using unversioned paths.
  */
 
-importScripts('./js/version.js');
+/* Propagate the registration query (?v=x.y.z) to version.js so a stale
+   CDN copy can never be served for it. */
+importScripts('./js/version.js' + self.location.search);
+
 const CACHE_NAME = 'msrc-link-' + APP_VERSION;
 
 const ASSETS = [
@@ -42,22 +51,40 @@ const ASSETS = [
 
 self.addEventListener('install', event => {
     event.waitUntil(
-        caches.open(CACHE_NAME).then(cache => cache.addAll(ASSETS))
+        caches.open(CACHE_NAME).then(cache =>
+            Promise.all(ASSETS.map(async url => {
+                /* Version query defeats CDN/browser caches; store under the
+                   plain URL so fetch() can match with ignoreSearch. */
+                const busted = url + (url.includes('?') ? '&' : '?') + 'v=' + APP_VERSION;
+                const resp = await fetch(busted, { cache: 'no-cache' });
+                if (!resp.ok) throw new Error('Failed to fetch ' + url + ': ' + resp.status);
+                await cache.put(url, resp);
+            }))
+        )
     );
-    self.skipWaiting();
 });
 
 self.addEventListener('activate', event => {
     event.waitUntil(
         caches.keys().then(keys =>
             Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
-        )
+        ).then(() => self.clients.claim())
     );
-    self.clients.claim();
 });
 
 self.addEventListener('fetch', event => {
     event.respondWith(
-        caches.match(event.request).then(cached => cached || fetch(event.request))
+        caches.match(event.request, { ignoreSearch: true }).then(cached => {
+            if (cached) return cached;
+            if (event.request.mode === 'navigate') {
+                return caches.match('./').then(root => root || fetch(event.request));
+            }
+            return fetch(event.request);
+        })
     );
+});
+
+/* app.js posts SKIP_WAITING when the user accepts an update */
+self.addEventListener('message', event => {
+    if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
 });

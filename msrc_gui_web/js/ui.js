@@ -72,6 +72,7 @@ function setUiFromConfig(cfg) {
 
     /* Temperature */
     $('cbTemperature1').checked = cfg.enable_analog_ntc;
+    $('sbTempOffset').value = cfg.ntc_offset;
 
     /* Current – Hall vs Shunt */
     $('chkCurrent').checked = cfg.enable_analog_current;
@@ -191,6 +192,11 @@ function setUiFromConfig(cfg) {
     $('sbLipoCells').value = cfg.lipo_cells;
     $('chkLipo').checked = cfg.enable_lipo;
 
+    /* SRXL2 */
+    let sensorIdSrxl2 = cfg.sensor_id_srxl2;
+    if (sensorIdSrxl2 < 0x01 || sensorIdSrxl2 > 0x0F) sensorIdSrxl2 = 0x01;
+    $('sbSensorIdSrxl2').value = sensorIdSrxl2;
+
     /* Trigger visibility update */
     updateVisibility();
     updateEscOptions();
@@ -255,6 +261,7 @@ function getConfigFromUi() {
 
     /* Temperature */
     cfg.enable_analog_ntc = $('cbTemperature1').checked;
+    cfg.ntc_offset = parseInt($('sbTempOffset').value) || 0;
 
     /* Airspeed */
     cfg.enable_analog_airspeed = $('chkAirspeed').checked;
@@ -356,6 +363,10 @@ function getConfigFromUi() {
     cfg.ina3221_filter = parseInt(selectedValue($('cbIna3221Filter')));
     cfg.lipo_cells = parseInt($('sbLipoCells').value);
 
+    /* SRXL2 */
+    cfg.sensor_id_srxl2 = parseInt($('sbSensorIdSrxl2').value);
+    if (cfg.sensor_id_srxl2 < 0x01 || cfg.sensor_id_srxl2 > 0x0F) cfg.sensor_id_srxl2 = 0x01;
+
     /* Debug always off from GUI */
     cfg.debug = 0;
 
@@ -388,6 +399,8 @@ function updateVisibility() {
 
     /* Protocol-specific options */
     showIf($('optXbusClockStretch'), proto === P.RX_XBUS);
+    showIf($('optAlternativePacket'), [P.RX_XBUS, P.RX_SRXL, P.RX_SRXL2].includes(proto));
+    showIf($('optSrxl2SensorId'), proto === P.RX_SRXL2);
     showIf($('optIbus'), proto === P.RX_IBUS);
     showIf($('optJeti'), proto === P.RX_JETIEX || proto === P.RX_JETIEX_SENSOR);
     showIf($('optSbus'), proto === P.RX_SBUS);
@@ -410,7 +423,7 @@ function updateVisibility() {
     showIf($('gbAirspeed'), ![P.RX_SANWA, P.RX_GHST].includes(proto) && !isSerial);
 
     /* Temperature: hidden for GHST */
-    showIf($('grpTemperature'), proto !== P.RX_GHST && !isSerial);
+    showIf($('gbTemp1'), proto !== P.RX_GHST && !isSerial);
 
     /* GPS, Current, Vario: hidden for Sanwa */
     const sanwaHidden = proto === P.RX_SANWA;
@@ -477,9 +490,6 @@ function updateEscOptions() {
     /* RPM Multipliers: always visible when ESC enabled */
     showIf($('gbRpmMultipliers'), $('chkEsc').checked);
 
-    /* GPS Rate: only visible when GPS protocol is UBLOX */
-    showIf($('grpGpsRate'), $('cbGpsProtocol').selectedIndex === 0);
-
     /* Baro filter: only for BMP280 (index 0) */
     showIf($('grpAltitudeFilter'), $('cbBarometerType').selectedIndex === 0);
 
@@ -525,9 +535,6 @@ function bindUIEvents() {
     document.querySelectorAll('.toggleable legend input[type=checkbox]').forEach(chk => {
         chk.addEventListener('change', () => { updateToggleables(); if (typeof generateCircuit === 'function') generateCircuit(); });
     });
-
-    /* Temperature checkbox triggers circuit redraw */
-    $('cbTemperature1').addEventListener('change', () => { if (typeof generateCircuit === 'function') generateCircuit(); });
 
     /* Clock stretch triggers circuit redraw */
     $('cbClockStretch').addEventListener('change', () => { if (typeof generateCircuit === 'function') generateCircuit(); });

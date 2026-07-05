@@ -4,7 +4,7 @@ A web-based alternative for the Qt desktop configurator (`msrc_gui/`), built wit
 
 ## Why
 
-- No native app installation required — runs in Chrome/Edge (v89+).
+- No native app installation required — runs in Chrome/Edge (v89+) and Firefox (v151+).
 - Works offline once loaded (Service Worker + cache).
 - Identical binary protocol and `config_t` struct layout as the desktop GUI — `.cfg` files are interchangeable.
 
@@ -195,8 +195,9 @@ Then click **Connect**, select the RP2040 USB serial port, and the config will b
 | Platform | Browser | Transport | Status |
 |----------|---------|-----------|--------|
 | Windows / macOS / Linux / ChromeOS | Chrome 89+ / Edge 89+ | Web Serial API | Full support |
+| Windows / macOS / Linux | Firefox 151+ | Web Serial API | Full support |
 | Android | Chrome 61+ | WebUSB API (fallback) | Full support |
-| iOS / Safari / Firefox | — | — | Not supported (banner shown) |
+| iOS / Safari / Firefox ≤150 | — | — | Not supported (banner shown) |
 
 The app auto-detects the best available transport: **Web Serial API** on desktop, **WebUSB API** on Android. Both use the same binary protocol — no firmware changes required.
 
@@ -214,4 +215,4 @@ On Android, the [Web Serial API is not available](https://caniuse.com/web-serial
 - `.cfg` files saved by the desktop GUI can be opened in the web app, and vice versa.
 - The binary protocol is byte-identical — the web app talks to the same firmware with no changes required.
 - The `config_t` struct layout (224 bytes, `CONFIG_VERSION = 2`) was verified to match the C++ compiled output by testing 30 struct field offsets and a full 100-field encode/decode roundtrip (`node test/verify_layout.js`).
-- Kept in sync with the Qt GUI up to the `sensor_id_srxl2` / `ntc_offset` config fields (NTC offset calibration, selectable SRXL2 sensor ID, alternative volt/temp packet for XBUS/SRXL/SRXL2, GPS rate with NMEA). **When `config_t` or `mainwindow.cpp` changes, update `js/config_struct.js`, `js/ui.js`, `index.html` and re-run the layout test.**
+- Kept in sync with the Qt GUI up to the `sensor_id_jeti` config field (Jeti device ID, NTC offset calibration, selectable SRXL2 sensor ID, alternative volt/temp packet for XBUS/SRXL/SRXL2, GPS rate with NMEA). **When `config_t` or `mainwindow.cpp` changes, update `js/config_struct.js`, `js/ui.js`, `index.html` and re-run the layout test.**

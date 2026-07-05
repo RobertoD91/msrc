@@ -143,6 +143,7 @@ function setUiFromConfig(cfg) {
 
     /* Jeti Ex */
     selectByValue($('cbSpeedUnitsGps'), cfg.jeti_gps_speed_units_kmh ? '1' : '0');
+    $('sbSensorIdJeti').value = Math.min(cfg.sensor_id_jeti, 4);
 
     /* SBUS */
     $('ckSbusBattery').checked = cfg.sbus_battery_slot;
@@ -317,6 +318,7 @@ function getConfigFromUi() {
 
     /* Jeti Ex */
     cfg.jeti_gps_speed_units_kmh = selectedValue($('cbSpeedUnitsGps')) === '1';
+    cfg.sensor_id_jeti = Math.min(parseInt($('sbSensorIdJeti').value) || 0, 4);
 
     /* FPort / FBUS */
     cfg.fport_inverted = $('cbFPortInverted').checked;

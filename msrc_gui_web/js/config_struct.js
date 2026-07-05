@@ -141,7 +141,9 @@ function buildLayout() {
     add('sensor_id_srxl2', 'u8');
     add('ntc_offset', 'i8');                     // 0x5153
     add('spare7', 'u8');
-    add('spare8', 'u32');
+    add('sensor_id_jeti', 'u8');
+    add('spare81', 'u8');
+    add('spare82', 'u16');
     add('spare9', 'u32');
     add('spare10', 'u32');
     add('spare11', 'u32');
@@ -304,7 +306,9 @@ function configDefault() {
         sensor_id_srxl2: 1,
         ntc_offset: 0,
         spare7: 0,
-        spare8: 0, spare9: 0, spare10: 0, spare11: 0, spare12: 0,
+        sensor_id_jeti: 0,
+        spare81: 0, spare82: 0,
+        spare9: 0, spare10: 0, spare11: 0, spare12: 0,
         spare13: 0, spare14: 0, spare15: 0, spare16: 0, spare17: 0,
         spare18: 0, spare19: 0, spare20: 0,
     };

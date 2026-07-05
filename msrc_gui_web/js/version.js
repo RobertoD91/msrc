@@ -9,4 +9,4 @@
  * derived from `git describe --tags`. Run ./update_version.sh to regenerate
  * this file from git automatically.
  */
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.8';

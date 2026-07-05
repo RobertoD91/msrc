@@ -96,6 +96,10 @@
                                     <option value="0">kts</option>
                                 </select>
                             </div>
+                            <div class="form-group">
+                                <label for="sbSensorIdJeti">Sensor ID</label>
+                                <input type="number" id="sbSensorIdJeti" min="0" max="4" value="0">
+                            </div>
                         </div>
                         <div id="optSbus" class="protocol-opt" style="display:none">
                             <label><input type="checkbox" id="ckSbusBattery" checked> Battery Slot</label>
@@ -499,7 +503,7 @@
     </footer>
 
     <div id="unsupportedBanner" class="banner" style="display:none">
-        Your browser does not support Web Serial or WebUSB. Use Chrome or Edge (version 89+) on desktop, or Chrome on Android.
+        Your browser does not support Web Serial or WebUSB. Use Chrome/Edge (89+) or Firefox (151+) on desktop, or Chrome on Android.
     </div>
 
     <div id="updateBanner" class="update-banner" style="display:none">

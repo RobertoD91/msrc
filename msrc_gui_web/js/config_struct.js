@@ -164,17 +164,41 @@ const LAYOUT = buildLayout();
 const CONFIG_SIZE = LAYOUT.totalSize;
 
 /**
+ * Known layouts by config version, so older firmware can still be read and
+ * written (backward compatibility — a firmware update must never be a
+ * precondition for using the configurator).
+ *
+ * When CONFIG_VERSION is bumped in config.h: keep the current buildLayout()
+ * result here under the old version number (freeze a copy of the field list
+ * as it was) and add the new one. Fields unknown to an older layout are
+ * simply not transmitted.
+ */
+const LAYOUTS = { [CONFIG_VERSION]: LAYOUT };
+
+function getLayout(version) {
+    return LAYOUTS[version] || null;
+}
+
+/**
  * Decode a config_t from a Uint8Array (little-endian).
+ * Uses the layout matching the version embedded in the data when known
+ * (fields missing from older layouts keep their default values), and the
+ * current layout otherwise.
  * @param {Uint8Array} bytes
  * @returns {Object} Config object with named fields.
  */
 function configDecode(bytes) {
-    if (bytes.length < CONFIG_SIZE) {
-        throw new Error(`Config buffer too small: ${bytes.length} < ${CONFIG_SIZE}`);
+    if (bytes.length < 2) {
+        throw new Error(`Config buffer too small: ${bytes.length} < 2`);
     }
-    const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-    const cfg = {};
-    for (const f of LAYOUT.fields) {
+    let dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const version = dv.getUint16(0, true);
+    const layout = getLayout(version) || LAYOUT;
+    if (bytes.length < layout.totalSize) {
+        throw new Error(`Config buffer too small: ${bytes.length} < ${layout.totalSize}`);
+    }
+    const cfg = configDefault();
+    for (const f of layout.fields) {
         switch (f.type) {
             case 'u8':   cfg[f.name] = dv.getUint8(f.offset); break;
             case 'i8':   cfg[f.name] = dv.getInt8(f.offset); break;
@@ -192,14 +216,20 @@ function configDecode(bytes) {
 /**
  * Encode a config object to Uint8Array (little-endian).
  * @param {Object} cfg
+ * @param {number} [version] Target config version; defaults to the current
+ *        one. Encoding for an older known version writes that layout (and
+ *        that version number) so older firmware accepts the config.
  * @returns {Uint8Array}
  */
-function configEncode(cfg) {
-    const buf = new ArrayBuffer(CONFIG_SIZE);
+function configEncode(cfg, version = CONFIG_VERSION) {
+    const layout = getLayout(version);
+    if (!layout) throw new Error('Unsupported config version: ' + version);
+    const src = Object.assign({}, cfg, { version });
+    const buf = new ArrayBuffer(layout.totalSize);
     const dv = new DataView(buf);
     // Zero-fill already done by ArrayBuffer constructor
-    for (const f of LAYOUT.fields) {
-        const v = cfg[f.name] ?? 0;
+    for (const f of layout.fields) {
+        const v = src[f.name] ?? 0;
         switch (f.type) {
             case 'u8':   dv.setUint8(f.offset, v & 0xFF); break;
             case 'i8':   dv.setInt8(f.offset, v); break;

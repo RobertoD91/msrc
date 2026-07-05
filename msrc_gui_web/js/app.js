@@ -6,9 +6,11 @@
 const serial = createConnection();
 let currentConfig = null;
 let debugAutoScroll = true;
-/* Set when the connected board reports a config version different from ours:
-   the firmware silently rejects writes with a mismatched version, so Update
-   stays disabled until a matching config is received. */
+/* Set when the connected board reports a config version whose layout this
+   app does not know: the firmware silently rejects writes with a mismatched
+   version, so Update stays disabled until a compatible config is received.
+   Older versions with a known layout stay writable — the config is encoded
+   in the board's own format (see configEncode). */
 let configVersionMismatch = false;
 let boardConfigVersion = null;
 
@@ -71,7 +73,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         try {
             currentConfig = configDecode(bytes);
             boardConfigVersion = currentConfig.version;
-            configVersionMismatch = currentConfig.version !== CONFIG_VERSION;
+            configVersionMismatch = currentConfig.version !== CONFIG_VERSION &&
+                                    !getLayout(currentConfig.version);
             if (currentConfig.version > CONFIG_VERSION) {
                 showModal('Incompatible config version',
                     'Firmware config version is ' + currentConfig.version +
@@ -81,19 +84,29 @@ document.addEventListener('DOMContentLoaded', async () => {
                 setStatus('Config version mismatch — Board: ' + currentConfig.version +
                           ', App: ' + CONFIG_VERSION + '. Update disabled.');
             } else if (currentConfig.version < CONFIG_VERSION) {
-                showModal('Older config version',
-                    'Firmware config version is ' + currentConfig.version +
-                    ', this web app uses version ' + CONFIG_VERSION + '.\n\n' +
-                    'Writing is disabled: the firmware would silently reject the config. ' +
-                    'Update the MSRC firmware first, then reconnect. ' +
-                    'Save your current config to a .cfg file now in case you need it.');
-                setStatus('Config version mismatch — Board: ' + currentConfig.version +
-                          ', App: ' + CONFIG_VERSION + '. Update disabled.');
-                currentConfig.version = CONFIG_VERSION;
+                if (configVersionMismatch) {
+                    showModal('Unsupported config version',
+                        'Firmware config version is ' + currentConfig.version +
+                        ', too old for this web app (version ' + CONFIG_VERSION + ').\n\n' +
+                        'Writing is disabled: the firmware would silently reject the config. ' +
+                        'Update the MSRC firmware first, then reconnect. ' +
+                        'Save your current config to a .cfg file now in case you need it.');
+                    setStatus('Config version mismatch — Board: ' + currentConfig.version +
+                              ', App: ' + CONFIG_VERSION + '. Update disabled.');
+                } else {
+                    showModal('Older firmware detected',
+                        'Firmware config version is ' + currentConfig.version +
+                        ', this web app uses version ' + CONFIG_VERSION + '.\n\n' +
+                        'You can keep configuring: the config will be written in the ' +
+                        'board\'s own format. Settings introduced in newer firmware are ' +
+                        'not transmitted. Update the MSRC firmware to use them.');
+                    setStatus('Board config v' + currentConfig.version +
+                              ' (older) — writing in compatibility mode.');
+                }
             }
             $('btUpdate').disabled = configVersionMismatch;
             setUiFromConfig(currentConfig);
-            if (!configVersionMismatch)
+            if (boardConfigVersion === CONFIG_VERSION)
                 setStatus('Config loaded (v' + currentConfig.version + ', ' + bytes.length + ' bytes)');
         } catch (e) {
             setStatus('Error decoding config: ' + e.message);
@@ -121,9 +134,13 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
         try {
             const cfg = getConfigFromUi();
-            const bytes = configEncode(cfg);
+            /* Write in the board's own (older) format when needed, so the
+               firmware accepts it without requiring a firmware update. */
+            const targetVersion = (boardConfigVersion && getLayout(boardConfigVersion))
+                ? boardConfigVersion : CONFIG_VERSION;
+            const bytes = configEncode(cfg, targetVersion);
             await serial.writeConfig(bytes);
-            setStatus('Config written. Reset RP2040 to apply.');
+            setStatus('Config written (v' + targetVersion + '). Reset RP2040 to apply.');
         } catch (e) {
             setStatus('Error writing config: ' + e.message);
         }

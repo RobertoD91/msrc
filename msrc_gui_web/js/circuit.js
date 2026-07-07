@@ -43,12 +43,18 @@ function generateCircuit() {
     const base = CIRCUIT_IMAGES['rp2040_zero.png'];
     if (!base || !base.naturalWidth) return;
 
-    canvas.width = base.naturalWidth * circuitZoom;
-    canvas.height = base.naturalHeight * circuitZoom;
+    /* Render at natural resolution; zoom is applied via CSS width so the
+       displayed size actually changes (see applyCircuitZoom). */
+    canvas.width = base.naturalWidth;
+    canvas.height = base.naturalHeight;
 
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.save();
-    ctx.scale(circuitZoom, circuitZoom);
+
+    /* The overlay PNGs use black strokes and labels designed for a light
+       background (the Qt GUI paints them on palette Base): always draw on
+       white, regardless of the app theme. */
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
 
     // Base image always drawn
     ctx.drawImage(base, 0, 0);
@@ -116,6 +122,21 @@ function generateCircuit() {
     }
 
     ctx.restore();
+    applyCircuitZoom();
+}
+
+/* Zoom 1 = fit the container width; higher zoom values grow the canvas
+   beyond it (the container scrolls). */
+function applyCircuitZoom() {
+    const canvas = document.getElementById('circuitCanvas');
+    const container = document.getElementById('circuitContainer');
+    if (!canvas || !container || !canvas.width) return;
+    const style = getComputedStyle(container);
+    const avail = container.clientWidth -
+        parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    const fit = Math.min(Math.max(avail, 100), canvas.width);
+    canvas.style.width = Math.round(fit * circuitZoom) + 'px';
+    canvas.style.height = 'auto';
 }
 
 function drawOverlay(ctx, name) {
@@ -128,10 +149,11 @@ function drawOverlay(ctx, name) {
 function initCircuit() {
     document.getElementById('btZoomIn')?.addEventListener('click', () => {
         circuitZoom = Math.min(circuitZoom + 0.25, 3);
-        generateCircuit();
+        applyCircuitZoom();
     });
     document.getElementById('btZoomOut')?.addEventListener('click', () => {
         circuitZoom = Math.max(circuitZoom - 0.25, 0.5);
-        generateCircuit();
+        applyCircuitZoom();
     });
+    window.addEventListener('resize', applyCircuitZoom);
 }

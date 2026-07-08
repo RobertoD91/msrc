@@ -79,16 +79,18 @@ void xbus_format_sensor(uint8_t address, uint8_t *buffer) {
     static float alt = 0;
     switch (address) {
         case XBUS_AIRSPEED_ID: {
-            xbus_airspeed_t airspeed;
+            static uint16_t max_airspeed = 0;
+            xbus_airspeed_t airspeed = {0};
             airspeed.identifier = XBUS_AIRSPEED_ID;
-            airspeed.airspeed = swap_16((uint16_t)(*sensor.airspeed[XBUS_AIRSPEED_AIRSPEED]));
-            if (swap_16((uint16_t)(airspeed.airspeed)) > swap_16((uint16_t)(airspeed.max_airspeed)))
-                airspeed.max_airspeed = airspeed.airspeed;
+            uint16_t speed = *sensor.airspeed[XBUS_AIRSPEED_AIRSPEED];
+            if (speed > max_airspeed) max_airspeed = speed;
+            airspeed.airspeed = swap_16(speed);
+            airspeed.max_airspeed = swap_16(max_airspeed);
             memcpy(buffer, &airspeed, sizeof(xbus_airspeed_t));
             break;
         }
         case XBUS_GPS_LOC_ID: {
-            xbus_gps_loc_t gps_loc;
+            xbus_gps_loc_t gps_loc = {0};
             gps_loc.identifier = XBUS_GPS_LOC_ID;
             uint8_t gps_flags = 0;
             float lat = *sensor.gps_loc->latitude;
@@ -127,7 +129,7 @@ void xbus_format_sensor(uint8_t address, uint8_t *buffer) {
             break;
         }
         case XBUS_GPS_STAT_ID: {
-            xbus_gps_stat_t gps_stat;
+            xbus_gps_stat_t gps_stat = {0};
             gps_stat.identifier = XBUS_GPS_STAT_ID;
             gps_stat.speed = bcd16(*sensor.gps_stat[XBUS_GPS_STAT_SPEED], 1);
             gps_stat.utc = bcd32(*sensor.gps_stat[XBUS_GPS_STAT_TIME], 0) << 8;
@@ -137,7 +139,7 @@ void xbus_format_sensor(uint8_t address, uint8_t *buffer) {
             break;
         }
         case XBUS_ENERGY_ID: {
-            xbus_energy_t energy;
+            xbus_energy_t energy = {0};
             energy.identifier = XBUS_ENERGY_ID;
             if (sensor.energy[XBUS_ENERGY_CURRENT1])
                 energy.current_a = swap_16((int16_t)(*sensor.energy[XBUS_ENERGY_CURRENT1] * 100));
@@ -155,7 +157,7 @@ void xbus_format_sensor(uint8_t address, uint8_t *buffer) {
             break;
         }
         case XBUS_ESC_ID: {
-            xbus_esc_t esc;
+            xbus_esc_t esc = {0};
             esc.identifier = XBUS_ESC_ID;
             if (sensor.esc[XBUS_ESC_RPM]) esc.rpm = swap_16((uint16_t)(*sensor.esc[XBUS_ESC_RPM] / 10));
             if (sensor.esc[XBUS_ESC_VOLTAGE])
@@ -172,7 +174,7 @@ void xbus_format_sensor(uint8_t address, uint8_t *buffer) {
             break;
         }
         case XBUS_BATTERY_ID: {
-            xbus_battery_t battery;
+            xbus_battery_t battery = {0};
             battery.identifier = XBUS_BATTERY_ID;
             if (sensor.battery[XBUS_BATTERY_CURRENT1])
                 battery.current_a = swap_16((int16_t)(*sensor.battery[XBUS_BATTERY_CURRENT1] * 10));
@@ -196,7 +198,7 @@ void xbus_format_sensor(uint8_t address, uint8_t *buffer) {
             break;
         }
         case XBUS_VARIO_ID: {
-            xbus_vario_t vario;
+            xbus_vario_t vario = {0};
             vario.identifier = XBUS_VARIO_ID;
             float altitude = *sensor.vario[XBUS_VARIO_ALTITUDE];
             vario.altitude = swap_16((int16_t)(altitude * 10));
@@ -212,7 +214,7 @@ void xbus_format_sensor(uint8_t address, uint8_t *buffer) {
             break;
         }
         case XBUS_RPMVOLTTEMP_ID: {
-            xbus_rpm_volt_temp_t rpm_volt_temp;
+            xbus_rpm_volt_temp_t rpm_volt_temp = {0};
             rpm_volt_temp.identifier = XBUS_RPMVOLTTEMP_ID;
             if (sensor.rpm_volt_temp[XBUS_RPMVOLTTEMP_VOLT])
                 rpm_volt_temp.volts = swap_16((uint16_t)(*sensor.rpm_volt_temp[XBUS_RPMVOLTTEMP_VOLT] * 100));

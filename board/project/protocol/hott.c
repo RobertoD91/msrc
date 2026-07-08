@@ -951,11 +951,11 @@ static void format_binary_packet(triggers_t *alarms, hott_sensors_t *sensors, ui
                     *sensors->general_air[HOTT_GENERAL_PRESSURE] * 1e-5 * 10;  // Pa -> bar (in steps of 0.1 bar)
             }
             if (sensors->general_air[HOTT_GENERAL_ALTITUDE]) {
-                if (*sensors->vario[HOTT_GENERAL_ALTITUDE] < alarms->triggers->vario[TRIGGER_GENERAL_MIN_ALTITUDE]) {
+                if (*sensors->general_air[HOTT_GENERAL_ALTITUDE] < alarms->triggers->general[TRIGGER_GENERAL_MIN_ALTITUDE]) {
                     packet.warningID = ALARM_VOICE_MIN_ALTITUDE;
                     packet.alarmInverse |= 1 << ALARM_BITMASK_GENERAL_AIR_ALTITUDE;
                 }
-                if (*sensors->vario[HOTT_GENERAL_ALTITUDE] > alarms->triggers->vario[TRIGGER_GENERAL_MAX_ALTITUDE]) {
+                if (*sensors->general_air[HOTT_GENERAL_ALTITUDE] > alarms->triggers->general[TRIGGER_GENERAL_MAX_ALTITUDE]) {
                     packet.warningID = ALARM_VOICE_MAX_ALTITUDE;
                     packet.alarmInverse |= 1 << ALARM_BITMASK_GENERAL_AIR_ALTITUDE;
                 }
@@ -1006,24 +1006,24 @@ static void format_binary_packet(triggers_t *alarms, hott_sensors_t *sensors, ui
         case HOTT_GPS_MODULE_ID: {
             if (!sensors->is_enabled[HOTT_TYPE_GPS]) return;
             hott_sensor_gps_t packet = {0};
-            if (*sensors->vario[HOTT_GPS_SPEED] < alarms->triggers->vario[TRIGGER_GPS_MIN_SPEED]) {
+            if (*sensors->gps[HOTT_GPS_SPEED] < alarms->triggers->gps[TRIGGER_GPS_MIN_SPEED]) {
                 packet.alarmInverse |= 1 << ALARM_BITMASK_GPS_SPEED;
             }
-            if (*sensors->vario[HOTT_GPS_SPEED] > alarms->triggers->vario[TRIGGER_GPS_MAX_SPEED]) {
+            if (*sensors->gps[HOTT_GPS_SPEED] > alarms->triggers->gps[TRIGGER_GPS_MAX_SPEED]) {
                 packet.alarmInverse |= 1 << ALARM_BITMASK_GPS_SPEED;
             }
-            if (*sensors->vario[HOTT_GPS_ALTITUDE] < alarms->triggers->vario[TRIGGER_GPS_MIN_ALTITUDE]) {
+            if (*sensors->gps[HOTT_GPS_ALTITUDE] < alarms->triggers->gps[TRIGGER_GPS_MIN_ALTITUDE]) {
                 packet.warningID = ALARM_VOICE_MIN_ALTITUDE;
                 packet.alarmInverse |= 1 << ALARM_BITMASK_GPS_ALTITUDE;
             }
-            if (*sensors->vario[HOTT_GPS_ALTITUDE] > alarms->triggers->vario[TRIGGER_GPS_MAX_ALTITUDE]) {
+            if (*sensors->gps[HOTT_GPS_ALTITUDE] > alarms->triggers->gps[TRIGGER_GPS_MAX_ALTITUDE]) {
                 packet.warningID = ALARM_VOICE_MAX_ALTITUDE;
                 packet.alarmInverse |= 1 << ALARM_BITMASK_GPS_ALTITUDE;
             }
-            if (*sensors->vario[HOTT_GPS_CLIMBRATE] < alarms->triggers->vario[TRIGGER_GPS_MAX_CLIMB]) {
+            if (*sensors->gps[HOTT_GPS_CLIMBRATE] > alarms->triggers->gps[TRIGGER_GPS_MAX_CLIMB]) {
                 packet.alarmInverse |= 1 << ALARM_BITMASK_GPS_CLIMBRATE;
             }
-            if (*sensors->vario[HOTT_GPS_SATS] < alarms->triggers->vario[TRIGGER_GPS_MIN_SATS]) {
+            if (*sensors->gps[HOTT_GPS_SATS] < alarms->triggers->gps[TRIGGER_GPS_MIN_SATS]) {
                 packet.alarmInverse |= 1 << ALARM_BITMASK_GPS_SATS;
             }
             packet.startByte = HOTT_START_BYTE;

@@ -163,7 +163,7 @@ static int64_t send_slot_callback(alarm_id_t id, void *parameters) {
     BaseType_t xHigherPriorityTaskWoken = pdFALSE;
     static uint timestamp;
     static uint8_t index = 0;
-    uint next_alarm;
+    int64_t next_alarm;
     slot = index + packet_id * 8;
     if (context.debug == 2) {
         if (slot == 0 || slot == 8 || slot == 16 || slot == 24)
@@ -174,7 +174,10 @@ static int64_t send_slot_callback(alarm_id_t id, void *parameters) {
     timestamp = time_us_32();
     if (index < 7) {
         index++;
-        next_alarm = INTER_SLOT_DELAY - (time_us_32() - timestamp);
+        // Negative: reschedule relative to the previous target time, so the
+        // callback's own execution time does not accumulate as drift on the
+        // inter-slot spacing.
+        next_alarm = -((int64_t)INTER_SLOT_DELAY);
     } else {
         index = 0;
         next_alarm = 0;

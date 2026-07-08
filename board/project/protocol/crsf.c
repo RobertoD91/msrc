@@ -414,10 +414,11 @@ static uint8_t format_sensor(crsf_sensors_t *sensors, uint8_t type, uint8_t *buf
             buffer[1] = sizeof(crsf_sensor_gps_time_formatted_t) + 2;
             buffer[2] = CRSF_FRAMETYPE_GPS_TIME;
             crsf_sensor_gps_time_formatted_t sensor = {0};
-            uint16_t year = *sensors->gps_time.date / 10000 + 2000;
+            uint32_t date = *sensors->gps_time.date;  // gps.c stores the date as ddmmyy
+            uint16_t year = date % 100 + 2000;
             sensor.year = swap_16(year);
-            sensor.month = ((uint)*sensors->gps_time.date - (year - 2000) * 10000) / 100;
-            sensor.day = (uint)*sensors->gps_time.date - (year - 2000) * 10000 - sensor.month * 100;
+            sensor.month = (date / 100) % 100;
+            sensor.day = date / 10000;
             sensor.hour = (uint)*sensors->gps_time.time / 10000;
             sensor.minute = ((uint)*sensors->gps_time.time - sensor.hour * 10000) / 100;
             sensor.second = ((uint)*sensors->gps_time.time - sensor.hour * 10000 - sensor.minute * 100);

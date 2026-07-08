@@ -349,10 +349,10 @@ static void format_packet(uint8_t frame, uint8_t *buffer) {
             break;
         case FRAME_0X16:
             if (sensor->frame_0x16[FRAME_0X16_DATE]) {
-                valueS32 = *sensor->frame_0x16[FRAME_0X16_DATE];
-                buffer[3] = valueS32 / 10000;                                  // year
-                buffer[2] = (valueS32 - buffer[3] * 10000UL) / 100;            // month
-                buffer[1] = valueS32 - buffer[3] * 10000UL - buffer[2] * 100;  // day
+                valueS32 = *sensor->frame_0x16[FRAME_0X16_DATE];  // ddmmyy (see gps.c)
+                buffer[3] = valueS32 % 100;                       // year
+                buffer[2] = (valueS32 / 100) % 100;               // month
+                buffer[1] = valueS32 / 10000;                     // day
             }
             if (sensor->frame_0x16[FRAME_0X16_TIME]) {
                 valueS32 = *sensor->frame_0x16[FRAME_0X16_TIME];

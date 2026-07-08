@@ -982,16 +982,22 @@ static void add_sensor_value(uint8_t *buffer, uint8_t *buffer_index, uint8_t sen
             *(buffer + *buffer_index + 4) = value >> 24;
             *buffer_index += 5;
         } else if (sensor->type == JETIEX_TYPE_TIMEDATE) {
-            // rawvalue: yymmdd/hhmmss
+            // rawvalue: ddmmyy (see gps.c) / hhmmss
             // byte 1: day/second
             // byte 2: month/minute
             // byte 3(bits 1-5): year/hour
             // byte 3(bit 6): 0=time 1=date
             uint32_t value = *sensor->value;
             uint8_t hourYearFormat = format;
-            hourYearFormat |= value / 10000;                              // hour, year
-            uint8_t minuteMonth = (value / 100 - (value / 10000) * 100);  // minute, month
-            uint8_t secondDay = value - (value / 100) * 100;              // second, day
+            uint8_t minuteMonth = (value / 100) % 100;  // minute, month
+            uint8_t secondDay;
+            if (format & (JETIEX_FORMAT_DATE << 5)) {  // date: ddmmyy
+                hourYearFormat |= value % 100;         // year
+                secondDay = value / 10000;             // day
+            } else {                                   // time: hhmmss
+                hourYearFormat |= value / 10000;       // hour
+                secondDay = value % 100;               // second
+            }
             *(buffer + *buffer_index) = sensor_index << 4 | sensor->type;
             *(buffer + *buffer_index + 1) = secondDay;
             *(buffer + *buffer_index + 2) = minuteMonth;

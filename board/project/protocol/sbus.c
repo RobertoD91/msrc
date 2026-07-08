@@ -264,11 +264,14 @@ static uint16_t format(uint8_t data_id, float value) {
         return __builtin_bswap16(minutes);
     }
     if (data_id == SBUS_GPS_TIME) {
-        if (value > 120000) value -= 120000;
-        uint8_t hours = value / 10000;
-        uint8_t minutes = (uint8_t)(value / 100) - hours * 100;
-        uint8_t seconds = value - hours * 10000 - minutes * 100;
-        return __builtin_bswap16(hours * 3600 + minutes * 60 + seconds);
+        // value is UTC time as hhmmss. The slot carries seconds since
+        // midnight, which fits in 16 bits up to 18:12:15 (65535 s): wrap by
+        // 12 h only beyond that, so times between 12:00 and 18:12 are shown
+        // correctly on the transmitter.
+        uint32_t hhmmss = value;
+        uint32_t day_seconds = (hhmmss / 10000) * 3600 + ((hhmmss / 100) % 100) * 60 + hhmmss % 100;
+        if (day_seconds > UINT16_MAX) day_seconds -= 12 * 3600;
+        return __builtin_bswap16(day_seconds);
     }
     return __builtin_bswap16(round(value));
 }

@@ -118,7 +118,7 @@ typedef struct ghst_sensors_t {
 } ghst_sensors_t;
 
 static void process(ghst_sensors_t *sensors);
-static uint8_t format_sensor(ghst_sensors_t *sensors, uint8_t type, uint8_t *buffer);
+static void format_sensor(ghst_sensors_t *sensors, uint8_t type, uint8_t *buffer);
 static void send_packet(ghst_sensors_t *sensors);
 static uint8_t get_crc(const uint8_t *ptr, uint32_t len);
 static uint8_t crc8(uint8_t crc, unsigned char a);
@@ -155,7 +155,7 @@ static void process(ghst_sensors_t *sensors) {
     }
 }
 
-static uint8_t format_sensor(ghst_sensors_t *sensors, uint8_t type, uint8_t *buffer) {
+static void format_sensor(ghst_sensors_t *sensors, uint8_t type, uint8_t *buffer) {
     // Packet format: [rx_addr] [len] [type] [payload] [crc8 from type]
     buffer[0] = GHST_ADDR_RX;
     buffer[1] = GHST_PACKET_LEN;

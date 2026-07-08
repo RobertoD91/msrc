@@ -146,7 +146,7 @@ static void send_packet(uint8_t address, float **sensor) {
                 static uint8_t index = 0;
                 buffer[0] = JR_DMSS_VARIO_SENSOR_ID | 0xE0;
                 buffer[1] = 0x3;
-                uint16_t value;
+                uint16_t value = 0;
                 if ((index % 3) == 0) {
                     if (sensor[ALTITUDE] == NULL) {
                         index++;

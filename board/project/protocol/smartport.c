@@ -716,11 +716,11 @@ static void process(smartport_parameters_t *parameter) {
     uint lenght = uart0_available();
     if (lenght) {
         uint8_t data[lenght];
+        uart0_read_bytes(data, lenght);
         if (context.debug == 2 && lenght != 2) {
             printf("\n");
             debug_buffer2(data, lenght, "0x%X ");
         }
-        uart0_read_bytes(data, lenght);
 
         // send telemetry
         if (data[0] == 0x7E && data[1] == smartport_sensor_id_to_crc(parameter->sensor_id) && lenght == POLL_LENGHT &&
@@ -770,7 +770,10 @@ static void process(smartport_parameters_t *parameter) {
     }
 }
 
-static int64_t reboot_callback(alarm_id_t id, void *user_data) { AIRCR_Register = 0x5FA0004; }
+static int64_t reboot_callback(alarm_id_t id, void *user_data) {
+    AIRCR_Register = 0x5FA0004;
+    return 0;
+}
 
 static void sensor_task(void *parameters) {
     smartport_sensor_parameters_t parameter = *(smartport_sensor_parameters_t *)parameters;
